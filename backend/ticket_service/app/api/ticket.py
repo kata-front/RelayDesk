@@ -1,11 +1,13 @@
-from typing import Annotated, AsyncIterable
+import asyncio
+from typing import Annotated
 from uuid import UUID
 
-from app.core.depends import get_ticket_service
-from app.schemas import TicketCreateSchema, TicketEventReadSchema, TicketUpdateSchema
+from app.core.depends import get_sse_service, get_ticket_service
+from app.schemas import TicketCreateSchema, TicketUpdateSchema
+from app.services.SSEservice import SSEService
 from app.services.ticket import TicketService
-from fastapi import APIRouter, Depends
-from fastapi.sse import EventSourceResponse
+from fastapi import APIRouter, Depends, Request
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -50,12 +52,20 @@ async def get_ticket_events(
     return await ticket_service.get_ticket_events(id)
 
 
-@router.get("/{id}/stream", response_class=EventSourceResponse)
-async def get_ticket_stream(
+@router.get("/stream/{id}", response_class=EventSourceResponse)
+async def get_ticket_stream_by_id(
     id: UUID,
-    ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
-) -> AsyncIterable[TicketEventReadSchema]:
-    ticket_events = await ticket_service.get_ticket_events(id)
-
-    for event in ticket_events:
-        yield event
+    sse_service: Annotated[SSEService, Depends(get_sse_service)],
+    request: Request,
+):
+    queue = await sse_service.subscribe(id)
+    try:
+        while not await request.is_disconnected():
+            try:
+                event = await asyncio.wait_for(queue.get(), 15)
+            except TimeoutError:
+                yield ServerSentEvent(comment="ping")
+                continue
+            yield ServerSentEvent(data=event.model_dump_json())
+    finally:
+        await sse_service.unsubscribe(id, queue)

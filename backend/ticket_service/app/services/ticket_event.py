@@ -12,17 +12,17 @@ class TicketEventService:
     async def notify_ticket_create(self, ticket_id: UUID):
         new_event = TicketEvent(ticket_id=ticket_id, event_type="created", payload={})
         self.db.add(new_event)
-        await self.db.commit()
-        await self.db.refresh(new_event)
+        await self.db.flush()
         return new_event
 
     async def notify_ticket_update(self, ticket_id: UUID, ticket_status: TicketStatus):
         new_event = TicketEvent(
-            ticket_id=ticket_id, event_type="updated", payload={"status": ticket_status}
+            ticket_id=ticket_id,
+            event_type="updated",
+            payload={"status": ticket_status.value},
         )
         self.db.add(new_event)
-        await self.db.commit()
-        await self.db.refresh(new_event)
+        await self.db.flush()
         return new_event
 
     async def get_events(self, ticket_id: UUID):

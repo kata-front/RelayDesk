@@ -1,6 +1,6 @@
 'use server'
 
-import { SupportFormState } from "@/utils/types"
+import { SupportFormState, Ticket } from "@/utils/types"
 
 const createTicket = async (data: SupportFormState) => {
     const res = await fetch('http://127.0.0.1:8000/tickets/', {
@@ -16,7 +16,8 @@ const createTicket = async (data: SupportFormState) => {
         const err = await res.json().catch(() => null);
         return { ok: false as const, error: err?.detail ?? `HTTP ${res.status}` };
     }
-    return { ok: true as const };
+    const resp_data: Ticket = await res.json();
+    return { ok: true, ticket: resp_data.id };
 }
 
 export default createTicket

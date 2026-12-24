@@ -7,6 +7,7 @@ from app.schemas import (
     TicketReadSchema,
     TicketUpdateSchema,
 )
+from app.services.SSEservice import SSEService
 from app.services.ticket_event import TicketEventService
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -14,9 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TicketService:
-    def __init__(self, db: AsyncSession, ticket_event_service: TicketEventService):
+    def __init__(
+        self,
+        db: AsyncSession,
+        ticket_event_service: TicketEventService,
+        sse_service: SSEService,
+    ):
         self.db = db
         self.ticket_event_service = ticket_event_service
+        self.sse_service = sse_service
 
     async def get_tickets(self):
         cnt = select(Ticket)
@@ -30,13 +37,26 @@ class TicketService:
         return TicketReadSchema.model_validate(ticket)
 
     async def create_ticket(self, payload: TicketCreateSchema):
-        new_task = Ticket(**payload.model_dump())
-        self.db.add(new_task)
+        try:
+            new_task = Ticket(**payload.model_dump())
+            self.db.add(new_task)
 
-        await self.db.commit()
+            await self.db.flush()
+
+            ticket_event = await self.ticket_event_service.notify_ticket_create(
+                new_task.id
+            )
+
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            raise
+
         await self.db.refresh(new_task)
 
-        await self.ticket_event_service.notify_ticket_create(new_task.id)
+        await self.sse_service.publish(
+            new_task.id, TicketEventReadSchema.model_validate(ticket_event)
+        )
 
         return TicketReadSchema.model_validate(new_task)
 
@@ -49,10 +69,18 @@ class TicketService:
         if payload.status:
             ticket.status = payload.status
 
+        await self.db.flush()
+
+        ticket_event = await self.ticket_event_service.notify_ticket_update(
+            ticket.id, ticket.status
+        )
+
         await self.db.commit()
         await self.db.refresh(ticket)
 
-        await self.ticket_event_service.notify_ticket_update(ticket.id, ticket.status)
+        await self.sse_service.publish(
+            ticket.id, TicketEventReadSchema.model_validate(ticket_event)
+        )
 
         return TicketReadSchema.model_validate(ticket)
 
