@@ -40,46 +40,53 @@ const SupportForm: FC = () => {
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit(handleSubmitForm)}>
-        <input
-          type="text"
-          placeholder="Title"
-          {...register("title", {
-            required: "Title is required",
-            minLength: {
-              value: 3,
-              message: "Title must be at least 3 characters",
-            },
-            maxLength: {
-              value: 100,
-              message: "Title must be less than 100 characters",
-            },
-          })}
-        />
-        {errors.title && <p>{errors.title.message}</p>}
-        <textarea
-          placeholder="Description"
-          {...register("description", {
-            required: "Description is required",
-            minLength: {
-              value: 3,
-              message: "Description must be at least 3 characters",
-            },
-            maxLength: {
-              value: 1000,
-              message: "Description must be less than 1000 characters",
-            },
-          })}
-        />
-        {errors.description && <p>{errors.description.message}</p>}
-        <button type="submit">Submit</button>
+    <div className="max-w-125 mx-auto p-5">
+      <h2>Create Support Ticket</h2>
+      <form onSubmit={handleSubmit(handleSubmitForm)} className="flex flex-col gap-4">
+        <div>
+          <input
+            type="text"
+            placeholder="Title"
+            {...register("title", {
+              required: "Title is required",
+              minLength: {
+                value: 3,
+                message: "Title must be at least 3 characters",
+              },
+              maxLength: {
+                value: 100,
+                message: "Title must be less than 100 characters",
+              },
+            })}
+            className="w-full p-2.5"
+          />
+          {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title.message}</p>}
+        </div>
+        <div>
+          <textarea
+            placeholder="Description"
+            {...register("description", {
+              required: "Description is required",
+              minLength: {
+                value: 3,
+                message: "Description must be at least 3 characters",
+              },
+              maxLength: {
+                value: 1000,
+                message: "Description must be less than 1000 characters",
+              },
+            })}
+            className="w-full p-2.5 min-h-25 resize-y"
+          />
+          {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description.message}</p>}
+        </div>
+        <button type="submit" className="py-2.5 px-5 cursor-pointer">Submit</button>
 
-        {serverError && <p style={{ color: "red" }}>{serverError}</p>}
-        {success && <p style={{ color: "green" }}>Ticket created</p>}
+        {serverError && <p className="text-red-500">{serverError}</p>}
+        {success && <p className="text-green-500">Ticket created</p>}
       </form>
       {ticketId && <SupportLogs id={ticketId} />}
-    </>
+    </div>
   );
 };
 

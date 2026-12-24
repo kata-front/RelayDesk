@@ -7,3 +7,26 @@ services:
       POSTGRES_DB: tickets_db
     ports:
       - "5433:5432"
+
+  notifications-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications
+      POSTGRES_DB: notifications-db
+    ports:
+      - "5434:5432"
+    
+  rabbit-mq:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: relay
+      RABBITMQ_DEFAULT_PASS: relay
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    
+volumes:
+  rabbitmq_data:
