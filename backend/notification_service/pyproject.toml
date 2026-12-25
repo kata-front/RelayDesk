@@ -4,6 +4,7 @@ version = '0.1.0'
 dependencies = [
     "aio-pika>=10.2.7",
     "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "fastapi[standard]>=0.168.4",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",

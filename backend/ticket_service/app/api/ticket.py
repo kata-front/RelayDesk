@@ -14,10 +14,11 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 @router.post("/")
 async def create_tickets(
+    request: Request,
     payload: TicketCreateSchema,
     ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
 ):
-    return await ticket_service.create_ticket(payload)
+    return await ticket_service.create_ticket(payload, request.app.state.exchange)
 
 
 @router.get("/")
@@ -37,11 +38,14 @@ async def get_ticket(
 
 @router.patch("/{ticket_id}/status")
 async def update_ticket(
+    request: Request,
     ticket_id: UUID,
     payload: TicketUpdateSchema,
     ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
 ):
-    return await ticket_service.update_ticket(ticket_id, payload)
+    return await ticket_service.update_ticket(
+        ticket_id, payload, request.app.state.exchange
+    )
 
 
 @router.get("/{id}/events")

@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     db_port: int = 5433
     db_name: str = "tickets_db"
 
+    rabbitmq_url: str = "amqp://relay:relay@localhost:5672/"
+    ticket_events_exchange_key: str = "ticket.events"
+
     @property
     def database_url(self) -> str:
         return f"postgresql+asyncpg://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
