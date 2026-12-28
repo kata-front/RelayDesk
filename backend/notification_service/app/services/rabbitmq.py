@@ -8,13 +8,18 @@ async def connect_rabbitmq(url: str):
 
 
 async def declare_exchange(channel: AbstractRobustChannel):
-    exchange = await channel.declare_exchange("ticket_events", durable=True)
+    exchange = await channel.declare_exchange(
+        "ticket_events", aio_pika.ExchangeType.DIRECT, durable=True
+    )
     return exchange
 
 
 async def declare_queue(
     channel: AbstractRobustChannel, exchange: AbstractRobustExchange
 ):
-    queue = await channel.declare_queue("notif.ticket_event", durable=True)
+    queue = await channel.declare_queue(
+        "notif.ticket_event",
+        durable=True,
+    )
     await queue.bind(exchange, settings.ticket_events_exchange_key)
     return queue

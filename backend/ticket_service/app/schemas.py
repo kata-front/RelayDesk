@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 class TicketEventReadSchema(BaseModel):
     id: UUID
     ticket_id: UUID
+    user_id: UUID
     event_type: str
     payload: dict[str, Any]
 

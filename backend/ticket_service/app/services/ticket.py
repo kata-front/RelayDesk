@@ -49,7 +49,7 @@ class TicketService:
             await self.db.flush()
 
             ticket_event = await self.ticket_event_service.notify_ticket_create(
-                new_ticket.id
+                new_ticket.id, new_ticket.author_id
             )
 
             await self.db.commit()
@@ -65,7 +65,7 @@ class TicketService:
 
         event = {
             "event_id": str(uuid4()),
-            "ticlet_event_id": str(ticket_event.id),
+            "ticket_event_id": str(ticket_event.id),
             "payload": ticket_event_schema.model_dump(mode="json"),
         }
 
@@ -90,7 +90,7 @@ class TicketService:
         await self.db.flush()
 
         ticket_event = await self.ticket_event_service.notify_ticket_update(
-            ticket.id, ticket.status
+            ticket.id, ticket.status, ticket.author_id
         )
 
         await self.db.commit()
@@ -102,7 +102,7 @@ class TicketService:
 
         event = {
             "event_id": str(uuid4()),
-            "ticlet_event_id": str(ticket_event.id),
+            "ticket_event_id": str(ticket_event.id),
             "payload": ticket_event_schema.model_dump(mode="json"),
         }
 

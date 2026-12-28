@@ -45,6 +45,8 @@ class TicketEvent(Base):
         Uuid, ForeignKey("tickets.id"), nullable=False
     )
 
+    user_id: Mapped[UUID]
+
     event_type: Mapped[str]
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
