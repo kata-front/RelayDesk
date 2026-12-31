@@ -13,15 +13,13 @@ from sqlalchemy.dialects.postgresql import insert
 
 async def handleEvent(message):
     async with message.process(), SessionLocal() as session:
-        print("Received message:", message.body)
         event = EventSchema.model_validate_json(message.body)
-
         stmt = (
             insert(Notification)
             .values(
-                event_id=event.event_id,
-                user_id=event.payload["user_id"],
-                type=event.payload["event_type"],
+                event_id=event.id,
+                user_id=event.user_id,
+                type=event.event_type,
             )
             .on_conflict_do_nothing(index_elements=["event_id"])
         )

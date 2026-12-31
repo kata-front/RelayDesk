@@ -10,7 +10,8 @@ class Settings(BaseSettings):
     db_port: int = 5433
     db_name: str = "tickets_db"
 
-    rabbitmq_url: str = "amqp://relay:relay@localhost:5672/"
+    redis_url: str = "redis://localhost:6379"
+
     ticket_events_exchange_key: str = "ticket.events"
 
     @property

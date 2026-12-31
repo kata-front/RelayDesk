@@ -1,24 +1,38 @@
 import asyncio
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from app.core.depends import get_sse_service, get_ticket_service
+import redis.exceptions
+from app.core.depends import get_redis, get_sse_service, get_ticket_service
 from app.schemas import TicketCreateSchema, TicketUpdateSchema
+from app.services.redis import RedisService
 from app.services.SSEservice import SSEService
 from app.services.ticket import TicketService
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
-@router.post("/")
+@router.post("/", response_model=TicketCreateSchema)
 async def create_tickets(
-    request: Request,
     payload: TicketCreateSchema,
     ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
+    redis_limiter: Annotated[RedisService, Depends(get_redis)],
 ):
-    return await ticket_service.create_ticket(payload, request.app.state.exchange)
+    user_id = uuid4()
+
+    try:
+        is_allowed = await redis_limiter.allow_request(user_id)
+    except (redis.exceptions.ConnectionError, redis.exceptions.TimeoutError):
+        is_allowed = True
+    except redis.exceptions.RedisError:
+        is_allowed = True
+
+    if not is_allowed:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+
+    return await ticket_service.create_ticket(payload)
 
 
 @router.get("/")
@@ -38,14 +52,11 @@ async def get_ticket(
 
 @router.patch("/{ticket_id}/status")
 async def update_ticket(
-    request: Request,
     ticket_id: UUID,
     payload: TicketUpdateSchema,
     ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
 ):
-    return await ticket_service.update_ticket(
-        ticket_id, payload, request.app.state.exchange
-    )
+    return await ticket_service.update_ticket(ticket_id, payload)
 
 
 @router.get("/{id}/events")

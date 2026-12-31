@@ -30,8 +30,10 @@ class EventType(str, Enum):
 
 
 class EventSchema(BaseModel):
-    event_id: UUID
-    ticket_event_id: UUID
+    id: UUID
+    user_id: UUID
+    ticket_id: UUID
     payload: dict
+    event_type: str
 
     model_config = ConfigDict(from_attributes=True)

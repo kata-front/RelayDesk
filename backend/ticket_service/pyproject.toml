@@ -15,4 +15,5 @@ dependencies = [
     "asyncpg>=0.32.0",
     "psycopg[binary]>=3.3.10",
     "aio-pika>=10.2.7",
+    "redis>=8.2.1",
 ]

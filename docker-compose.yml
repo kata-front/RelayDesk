@@ -27,6 +27,25 @@ services:
       RABBITMQ_DEFAULT_PASS: relay
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+
+    
+  # outbox_worker:
+  #   build: ./backend/ticket_service
+  #   command: python -m app.workers
+  #   depends_on:
+  #     ticket-db:
+  #       condition: service_started
+  #     rabbit-mq:
+  #       condition: service_started
+
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
     
 volumes:
   rabbitmq_data:
+  redis_data:

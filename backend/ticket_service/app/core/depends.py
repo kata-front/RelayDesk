@@ -1,13 +1,20 @@
 from typing import Annotated
 
+from app.core.config import settings
 from app.database.database import get_db
+from app.services.redis import RedisService
 from app.services.SSEservice import SSEService
 from app.services.ticket import TicketService
 from app.services.ticket_event import TicketEventService
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+_redis_service = RedisService(settings.redis_url)
 _sse_service = SSEService()
+
+
+def get_redis():
+    return _redis_service
 
 
 def get_sse_service():
