@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import timedelta
 
 from app.models.models import OutboxEvent
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 BASE_BACKOFF_SECONDS = 2
 MAX_BACKOFF_SECONDS = 60
+
+logger = logging.getLogger(__name__)
 
 
 class OutboxWorker:
@@ -21,7 +24,7 @@ class OutboxWorker:
         self._publisher = publisher
 
     async def run(self):
-        print("Outbox worker started")
+        logger.info("Outbox worker started")
         while True:
             try:
                 processed = await self._process_batch()
@@ -48,18 +51,28 @@ class OutboxWorker:
             )
             events = result.scalars().all()
             if not events:
+                logger.exception("Failed to process outbox batch")
                 return 0
 
             for event in events:
                 try:
-                    print(f"Publishing event {event.payload}")
-                    await self._publisher.publish(event.payload, event.id)
-                    event.published_at = func.now()
-                except Exception:  # noqa: BLE001
+                    async with asyncio.timeout(5):
+                        logger.info(
+                            "Publishing event id=%s type=%s", event.id, event.event_type
+                        )
+                        await self._publisher.publish(event.payload, event.id)
+                        event.published_at = func.now()
+                except Exception:
                     event.attempts += 1
                     backoff = min(
                         MAX_BACKOFF_SECONDS,
                         BASE_BACKOFF_SECONDS**event.attempts,
                     )
                     event.next_retry_at = func.now() + timedelta(seconds=backoff)
+                    logger.exception(
+                        "Failed to publish event id=%s attempts=%d backoff=%ds",
+                        event.id,
+                        event.attempts,
+                        backoff,
+                    )
             return len(events)

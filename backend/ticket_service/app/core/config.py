@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://localhost:6379"
 
+    amqp_url: str = "amqp://relay:relay@localhost:5672/"
+    exchange_name: str = "ticket_events"
     ticket_events_exchange_key: str = "ticket.events"
 
     @property

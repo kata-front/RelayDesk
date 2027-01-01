@@ -33,4 +33,7 @@ class RedisService:
 
         result = await self._redis_limit_script(keys=[key], args=[window, limit])
 
-        return bool(result)
+        return {
+            "allowed": bool(result),
+            "retry_after": await self.redisClient.ttl(key),
+        }

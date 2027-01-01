@@ -1,10 +1,10 @@
 import asyncio
 from typing import Annotated
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import redis.exceptions
 from app.core.depends import get_redis, get_sse_service, get_ticket_service
-from app.schemas import TicketCreateSchema, TicketUpdateSchema
+from app.schemas import TicketCreateSchema, TicketReadSchema, TicketUpdateSchema
 from app.services.redis import RedisService
 from app.services.SSEservice import SSEService
 from app.services.ticket import TicketService
@@ -14,23 +14,33 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
-@router.post("/", response_model=TicketCreateSchema)
+@router.post("/", response_model=TicketReadSchema, status_code=201)
 async def create_tickets(
     payload: TicketCreateSchema,
     ticket_service: Annotated[TicketService, Depends(get_ticket_service)],
     redis_limiter: Annotated[RedisService, Depends(get_redis)],
 ):
-    user_id = uuid4()
+    user_id = payload.author_id
 
     try:
-        is_allowed = await redis_limiter.allow_request(user_id)
+        result = await redis_limiter.allow_request(user_id, 5, 60)
+        is_allowed = result["allowed"]
+        ttl = result["retry_after"]
     except (redis.exceptions.ConnectionError, redis.exceptions.TimeoutError):
         is_allowed = True
+        ttl = None
     except redis.exceptions.RedisError:
         is_allowed = True
+        ttl = None
 
     if not is_allowed:
-        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded, try again in {ttl} seconds",
+            headers={
+                "Retry-After": str(ttl),
+            },
+        )
 
     return await ticket_service.create_ticket(payload)
 
