@@ -8,3 +8,6 @@ def setup_logging(level: int = logging.INFO):
         datefmt="%Y-%m-%d %H:%M:%S",
         force=True,
     )
+
+
+logger = logging.getLogger("relaydesk_ticket_service")

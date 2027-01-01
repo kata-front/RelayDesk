@@ -1,7 +1,7 @@
 import asyncio
-import logging
 from datetime import timedelta
 
+from app.core.logging import logger
 from app.models.models import OutboxEvent
 from app.workers.publisher import RabbitPublisher
 from sqlalchemy import func, or_, select
@@ -9,8 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 BASE_BACKOFF_SECONDS = 2
 MAX_BACKOFF_SECONDS = 60
-
-logger = logging.getLogger(__name__)
 
 
 class OutboxWorker:
@@ -28,7 +26,8 @@ class OutboxWorker:
         while True:
             try:
                 processed = await self._process_batch()
-            except Exception:  # noqa: BLE001
+            except Exception:
+                logger.exception("Failed to process outbox batch")
                 processed = 0
 
             if processed == 0:
@@ -51,7 +50,6 @@ class OutboxWorker:
             )
             events = result.scalars().all()
             if not events:
-                logger.exception("Failed to process outbox batch")
                 return 0
 
             for event in events:

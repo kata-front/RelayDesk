@@ -47,3 +47,17 @@ class TicketUpdateSchema(BaseModel):
     status: TicketStatus | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class OutboxEventReadSchema(BaseModel):
+    id: UUID
+    event_type: str
+    payload: dict[str, Any]
+
+    created_at: datetime
+
+    published_at: datetime | None = None
+    attempts: int | None = None
+    next_retry_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
