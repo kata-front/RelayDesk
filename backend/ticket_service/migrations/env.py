@@ -5,6 +5,15 @@ from app.core.config import settings
 from app.models.models import Base
 from sqlalchemy import engine_from_config, pool
 
+
+def get_url():
+    x_args = context.get_x_argument(as_dictionary=True)
+    db = x_args.get("db") or config.attributes.get("db")
+    if db == "test":
+        return settings.test_sync_database_url
+    return settings.sync_database_url
+
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -18,7 +27,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-config.set_main_option("sqlalchemy.url", settings.sync_database_url)
+config.set_main_option("sqlalchemy.url", get_url())
 
 target_metadata = Base.metadata
 

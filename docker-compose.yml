@@ -8,6 +8,15 @@ services:
     ports:
       - "5433:5432"
 
+  tickets_test_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tickets
+      POSTGRES_PASSWORD: tickets
+      POSTGRES_DB: tickets_test_db
+    ports:
+      - "5435:5432"
+
   notifications-db:
     image: postgres:16
     environment:
@@ -16,6 +25,15 @@ services:
       POSTGRES_DB: notifications-db
     ports:
       - "5434:5432"
+
+  notifications_test_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications
+      POSTGRES_DB: notifications_test_db
+    ports:
+      - "5436:5432"
     
   rabbit-mq:
     image: rabbitmq:4-management
